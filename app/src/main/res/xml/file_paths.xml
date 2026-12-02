@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path
+        name="exports"
+        path="ak_exports/" />
+    <cache-path
+        name="export_tmp"
+        path="ak_export_tmp/" />
+</paths>

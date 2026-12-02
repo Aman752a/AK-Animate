@@ -1,0 +1,6 @@
+{
+  "name": "AK Animate Studio",
+  "description": "Professional 2D vector and frame-by-frame animation authoring studio for Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
