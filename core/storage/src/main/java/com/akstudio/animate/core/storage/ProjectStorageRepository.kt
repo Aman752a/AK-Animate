@@ -74,6 +74,48 @@ class ProjectStorageRepository(
     return File(dir, "$projectId.akani.autosave")
   }
 
+  /**
+   * Imports a ZIP/XFL-based Adobe Animate .fla into the native AKANI project store.
+   * The source is copied to cache first; the importer never executes embedded scripts.
+   */
+  suspend fun importAdobeFla(
+    sourceUri: Uri,
+    projectName: String,
+  ): StudioResult<AnimationProject> =
+    withContext(dispatchers.io) {
+      val tempFile = File.createTempFile("adobe_fla_import_", ".fla", context.cacheDir)
+      try {
+        context.contentResolver.openInputStream(sourceUri)?.use { input ->
+          FileOutputStream(tempFile).use { output ->
+            val buffer = ByteArray(8192)
+            var copied = 0L
+            while (true) {
+              val count = input.read(buffer)
+              if (count < 0) break
+              copied += count
+              require(copied <= 100L * 1024 * 1024) { "FLA file is larger than the 100 MB import limit" }
+              output.write(buffer, 0, count)
+            }
+          }
+        } ?: error("Selected FLA file could not be opened")
+        val imported = AdobeFlaImporter.import(tempFile, projectName)
+        when (val saved = createProject(
+          name = imported.projectName,
+          width = imported.canvasWidth,
+          height = imported.canvasHeight,
+          fps = imported.fps,
+          projectTemplate = imported,
+        )) {
+          is StudioResult.Success -> saved
+          is StudioResult.Error -> saved
+        }
+      } catch (e: Exception) {
+        StudioResult.Error("Adobe FLA import failed: ${e.message}", e)
+      } finally {
+        tempFile.delete()
+      }
+    }
+
   suspend fun createProject(
     name: String,
     width: Int,
